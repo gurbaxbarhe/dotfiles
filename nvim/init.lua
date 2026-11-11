@@ -93,7 +93,8 @@ require("lazy").setup({
       -- Attach in any git repo, not only ones with a postgres-language-server.jsonc.
       vim.lsp.config("postgres_lsp", { root_markers = { ".git" }, workspace_required = false })
       vim.lsp.enable({ "ts_ls", "eslint", "pyright", "ruff", "postgres_lsp" })
-      vim.diagnostic.config({ virtual_text = true })
+      -- Hints stay off the line end: ts_ls repeats eslint's unused-var warning as one, and still fades the name.
+      vim.diagnostic.config({ virtual_text = { severity = { min = vim.diagnostic.severity.INFO } } })
       vim.api.nvim_create_autocmd("LspAttach", {
         callback = function(ev)
           -- Octo review diffs are virtual files, so a server would only report false errors on them.
