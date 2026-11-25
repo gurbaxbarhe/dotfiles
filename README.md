@@ -33,7 +33,7 @@ Space is for actions. Cmd is for motion and regular vim.
 | `<leader>f` / `F` / `G` / `*` | Search file / project / project with rg flags / word under cursor |
 | `<leader>n` / `s` / `w` | New file / save / close tab |
 | `Cmd+Shift+,` / `.` | Previous / next tab |
-| `<leader>/` / `?` | Toggle comment / AI completion |
+| `<leader>/` or `Cmd+/` / `<leader>?` | Toggle comment (`Cmd+/` also while typing) / AI completion |
 | `<leader>h` | Help |
 | `:Theme github` / `custom` | Switch color scheme |
 

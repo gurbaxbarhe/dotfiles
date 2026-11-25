@@ -576,6 +576,19 @@ end
 vim.keymap.set("n", "<leader>s", "<cmd>w<cr>", { desc = "Save" })
 vim.keymap.set("n", "<leader>/", "gcc", { remap = true, desc = "Toggle comment" })
 vim.keymap.set("x", "<leader>/", "gc", { remap = true, desc = "Toggle comment" })
+-- Cmd+/ too, which iTerm sends as S-F6 (F18 under some terminal types). Works while typing.
+for _, lhs in ipairs({ "<S-F6>", "<F18>" }) do
+  vim.keymap.set("n", lhs, "gcc", { remap = true, desc = "Toggle comment" })
+  vim.keymap.set("x", lhs, "gc", { remap = true, desc = "Toggle comment" })
+  -- Keeps the cursor on the same text, shifted by the comment marker.
+  vim.keymap.set("i", lhs, function()
+    local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+    local before = #vim.api.nvim_get_current_line()
+    vim.cmd.normal("gcc")
+    local shift = #vim.api.nvim_get_current_line() - before
+    vim.api.nvim_win_set_cursor(0, { row, math.max(col + shift, 0) })
+  end, { desc = "Toggle comment" })
+end
 vim.keymap.set("n", "<leader>n", function()
   local dir = vim.bo.buflisted and vim.fn.expand("%:.:h") or ""
   dir = (dir == "" or dir == ".") and "" or dir .. "/"
