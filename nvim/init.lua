@@ -229,17 +229,10 @@ require("lazy").setup({
       local t = require("telescope.builtin")
       vim.keymap.set("n", "<leader>f", t.current_buffer_fuzzy_find, { desc = "Search this file" })
       vim.keymap.set("n", "<leader>F", t.live_grep, { desc = "Search the project" })
-      vim.keymap.set("n", "<leader>g", t.live_grep,  { desc = "Grep in files" })
       vim.keymap.set("n", "<leader>G", telescope.extensions.live_grep_args.live_grep_args, { desc = "Grep with rg flags" })
       vim.keymap.set("n", "<leader>*", t.grep_string, { desc = "Grep word under cursor" })
       vim.keymap.set("n", "<leader>h", t.help_tags,  { desc = "Help" })
       vim.keymap.set("n", "<leader>r", t.oldfiles,   { desc = "Recent files" })
-      -- Files changed on this branch since it left the default branch, committed or not.
-      vim.keymap.set("n", "<leader>dc", function()
-        local base = merge_base()
-        if not base then return end
-        t.git_files({ git_command = { "git", "diff", "--name-only", "--relative", base } })
-      end, { desc = "Changed files on branch (PR)" })
       vim.keymap.set("n", "<leader>p", t.find_files, { desc = "Find files" })
       vim.keymap.set("n", "<leader>P", t.commands,   { desc = "Command palette" })
     end,
@@ -272,6 +265,9 @@ require("lazy").setup({
         end,
       },
       update_focused_file = { enable = true },
+      -- Oil opens folders (nvim .); the tree is only the Space b sidebar.
+      hijack_netrw = false,
+      hijack_directories = { enable = false },
       filters = { custom = { "^.git$" } },
       git = { ignore = false },
       on_attach = function(bufnr)
@@ -280,6 +276,28 @@ require("lazy").setup({
         vim.keymap.set("n", "<LeftRelease>", api.node.open.edit, { buffer = bufnr, desc = "Open" })
       end,
     },
+  },
+
+  -- A folder as a buffer you edit: rename, create or delete lines, then :w. Opens on
+  -- `nvim .`, and - from any file shows its folder.
+  {
+    "stevearc/oil.nvim",
+    lazy = false,
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    opts = {
+      view_options = { show_hidden = true },
+      -- oil-git-status draws in the sign column.
+      win_options = { signcolumn = "yes:2" },
+    },
+    keys = { { "-", "<cmd>Oil<cr>", desc = "Open this file's folder" } },
+  },
+
+  -- Git status markers next to each file in oil.
+  {
+    "refractalize/oil-git-status.nvim",
+    lazy = false,
+    dependencies = { "stevearc/oil.nvim" },
+    config = true,
   },
 
   -- ---------------------------------------------------------------------------

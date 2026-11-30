@@ -29,6 +29,7 @@ Space is for actions. Cmd is for motion and regular vim.
 | Keys | Does |
 | --- | --- |
 | `<leader>b` / `Cmd+Shift+E` | Toggle file tree / hop between tree and file |
+| `nvim .` / `-` | Open a folder / this file's folder in oil. Edit, add or delete lines, then `:w` to rename, create or delete files. `-` goes up |
 | `<leader>p` / `P` / `r` | Find file / command palette / recent files |
 | `<leader>f` / `F` / `G` / `*` | Search file / project / project with rg flags / word under cursor |
 | `<leader>n` / `s` / `w` | New file / save / close tab |
@@ -64,7 +65,6 @@ Space is for actions. Cmd is for motion and regular vim.
 | `Cmd+→` / `←`, `Cmd+↓` / `↑` | In a review: next / previous file, next / previous change |
 | `<leader>dm` / `dd` | Pick a changed file on this branch / uncommitted file, with inline diffs on |
 | `<leader>du` / `dq` | Toggle inline diffs for this branch / turn them off |
-| `<leader>dc` | Pick a changed file on this branch |
 | `]h` / `[h` / `<leader>df` | Next / previous / first hunk. The scrollbar marks where they are |
 | `<leader>dp` / `ds` / `dx` / `db` | Preview / stage / reset hunk, blame line |
 | `<leader>dh` | File history |
