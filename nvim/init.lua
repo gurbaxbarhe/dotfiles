@@ -44,8 +44,8 @@ vim.opt.undofile = true
 vim.opt.splitright = true
 vim.opt.splitbelow = true
 
--- No bottom status line: the window bar at the top shows the mode and file instead.
-vim.o.laststatus = 0
+-- One status line along the bottom for the focused window (section 4 builds it).
+vim.o.laststatus = 3
 vim.o.cmdheight = 0  -- windows reach the bottom; the command line shows only while in use
 vim.o.ruler = false
 
@@ -297,7 +297,8 @@ require("lazy").setup({
     "refractalize/oil-git-status.nvim",
     lazy = false,
     dependencies = { "stevearc/oil.nvim" },
-    config = true,
+    -- Only mark real changes, not ignored files like node_modules or .env.
+    opts = { show_ignored = false },
   },
 
   -- ---------------------------------------------------------------------------
@@ -615,26 +616,77 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
   end,
 })
 
--- Filename bar at the top of each window instead of the bottom statusline.
+-- Status line: mode, branch and repo/path on the left; AI provider, line and column on the right.
 local MODES = {
-  n = "NORMAL", i = "INSERT", v = "VISUAL", V = "V-LINE", ["\22"] = "V-BLOCK",
-  c = "COMMAND", R = "REPLACE", s = "SELECT", t = "TERMINAL",
+  n = { "NORMAL", "#79c0ff" }, i = { "INSERT", "#7ee787" }, R = { "REPLACE", "#ff7b72" },
+  v = { "VISUAL", "#d2a8ff" }, V = { "V-LINE", "#d2a8ff" }, ["\22"] = { "V-BLOCK", "#d2a8ff" },
+  s = { "SELECT", "#d2a8ff" }, S = { "S-LINE", "#d2a8ff" }, ["\19"] = { "S-BLOCK", "#d2a8ff" },
+  c = { "COMMAND", "#ffa657" }, t = { "TERMINAL", "#7ee787" },
 }
-function _G.winbar()
-  local m = vim.api.nvim_get_mode().mode
-  local ai = require("ai").status()
-  return string.format(" %s  %%f %%m%%=%s  %%l:%%c  %%P ", MODES[m] or m:upper(), ai)
+local SL_BG, BRANCH_BG = "#1f2428", "#2f363d"
+local function statusline_colors()
+  vim.api.nvim_set_hl(0, "StatusLine", { fg = "#f0f6fc", bg = SL_BG })
+  vim.api.nvim_set_hl(0, "StatusLineNC", { fg = "#959da5", bg = SL_BG })
+  vim.api.nvim_set_hl(0, "SLBranch", { fg = "#f0f6fc", bg = BRANCH_BG })
+  vim.api.nvim_set_hl(0, "SLBranchEnd", { fg = BRANCH_BG, bg = SL_BG })
+  vim.api.nvim_set_hl(0, "SLMuted", { fg = "#959da5", bg = SL_BG })
+  for key, m in pairs(MODES) do
+    local name = "SLMode" .. key:byte()
+    vim.api.nvim_set_hl(0, name, { fg = "#1f2428", bg = m[2], bold = true })
+    -- Arrow out of the mode block, into the branch block or straight into the bar.
+    vim.api.nvim_set_hl(0, name .. "B", { fg = m[2], bg = BRANCH_BG })
+    vim.api.nvim_set_hl(0, name .. "E", { fg = m[2], bg = SL_BG })
+  end
 end
--- Set per window, not globally: an empty window-local winbar falls back to the
--- global one, so a global value can't be hidden in side panels like the tree.
-vim.api.nvim_create_autocmd({ "VimEnter", "BufWinEnter", "WinEnter" }, {
-  callback = function()
-    if vim.api.nvim_win_get_config(0).relative ~= "" then return end
-    local name = vim.api.nvim_buf_get_name(0)
-    local panel = vim.bo.buftype ~= "" or name:match("^diffview://")
-    vim.wo.winbar = panel and "" or "%{%v:lua.winbar()%}"
-  end,
-})
+statusline_colors()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = statusline_colors })
+
+-- gitsigns knows the branch for files; folders (oil) ask git once, again on refocus.
+local branches = {}
+vim.api.nvim_create_autocmd("FocusGained", { callback = function() branches = {} end })
+local function branch(dir)
+  if vim.b.gitsigns_head then return vim.b.gitsigns_head end
+  if branches[dir] == nil then
+    local out = vim.fn.systemlist({ "git", "-C", dir, "branch", "--show-current" })
+    branches[dir] = vim.v.shell_error == 0 and out[1] or ""
+  end
+  return branches[dir]
+end
+
+-- repo/path/to/file, or for a file outside a repo its folder/file.
+local function location()
+  local path, is_dir
+  if vim.bo.filetype == "oil" then
+    path, is_dir = require("oil").get_current_dir(), true
+  elseif vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) ~= "" then
+    path = vim.api.nvim_buf_get_name(0)
+  end
+  if not path then return vim.fn.expand("%:t"), vim.fn.getcwd() end
+  path = path:gsub("/$", "")
+  local dir = is_dir and path or vim.fs.dirname(path)
+  local root = vim.fs.root(dir, ".git")
+  local base = vim.fs.dirname(root or (is_dir and path or dir))
+  return path:sub(#base + 2) .. (is_dir and "/" or ""), dir
+end
+
+function _G.statusline()
+  local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
+  local m = MODES[mode] or { mode:upper(), "#79c0ff" }
+  local hl = "SLMode" .. mode:byte()
+  if not MODES[mode] then hl = "SLMode" .. ("n"):byte() end
+  local where, dir = location()
+  local head = dir and branch(dir) or ""
+  local left = ("%%#%s# %s "):format(hl, m[1])
+  if head ~= "" then
+    left = left .. ("%%#%sB#%%#SLBranch#  %s %%#SLBranchEnd#"):format(hl, head:gsub("%%", "%%%%"))
+  else
+    left = left .. ("%%#%sE#"):format(hl)
+  end
+  local modified = vim.bo.modified and " ●" or ""
+  return left .. "%#StatusLine# " .. where:gsub("%%", "%%%%") .. modified
+    .. "%=%#SLMuted#" .. require("ai").status() .. "  Ln %l, Col %c "
+end
+vim.o.statusline = "%{%v:lua.statusline()%}"
 
 -- Tell tmux which folder this pane is "in" (the current file's), so tmux
 -- splits from an nvim pane open there instead of where nvim was launched.

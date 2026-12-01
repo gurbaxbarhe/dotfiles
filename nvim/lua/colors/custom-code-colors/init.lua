@@ -133,9 +133,6 @@ function M.apply()
         RainbowGH1 = { fg = BLUE },
         RainbowGH2 = { fg = ORANGE },
         RainbowGH3 = { fg = PURPLE },
-
-        WinBar   = { fg = "#1f2428", bg = "#477fbf", bold = true },
-        WinBarNC = { fg = WHITE, bg = "#1f2428" },
       },
     },
   })

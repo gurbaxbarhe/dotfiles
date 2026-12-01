@@ -17,8 +17,6 @@ function M.apply()
     },
     groups = {
       github_dark_default = {
-        WinBar   = { fg = "#1f2428", bg = "#477fbf", bold = true },
-        WinBarNC = { fg = "#e1e4e8", bg = "#1f2428" },
         envField = { fg = ORANGE }, -- .env keys
 
         -- pl-smi: types are plain text; pl-v: capitalised values are orange.
