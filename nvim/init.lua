@@ -810,6 +810,7 @@ end
 -- repo/path/to/file, or for a file outside a repo its folder/file.
 local function location()
   local path, is_dir
+  if vim.bo.filetype == "NvimTree" then return "Explorer", vim.fn.getcwd() end
   if vim.bo.filetype == "oil" then
     path, is_dir = require("oil").get_current_dir(), true
   elseif vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) ~= "" then
