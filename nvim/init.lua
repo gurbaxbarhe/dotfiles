@@ -487,9 +487,16 @@ require("lazy").setup({
         if #vim.api.nvim_tabpage_list_wins(0) > count then vim.api.nvim_win_close(host, false) end
       end
       -- Against the PR's base, like <leader>dm, so a stacked PR shows only its own files.
+      local review_title
       local function review(args)
         local base = merge_base()
-        if base then open_review(args .. base) end
+        if not base then return end
+        local target = pr_target()
+        if target == "origin/HEAD" then
+          target = vim.trim(vim.fn.system({ "git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD" }))
+        end
+        review_title = target:gsub("^origin/", "") .. " ← " .. vim.trim(vim.fn.system({ "git", "branch", "--show-current" }))
+        open_review(args .. base)
       end
       vim.keymap.set("n", "<leader>dr", function() review("++nountracked ") end, { desc = "Review all changes" })
       vim.keymap.set("n", "<leader>dR", function() review("") end, { desc = "Review all changes + untracked" })
@@ -518,10 +525,10 @@ require("lazy").setup({
       -- File headers like GitHub's: a bar with the icon, path, status and +/- counts in place of
       -- "diff --git", with the index/---/+++ lines hidden.
       local function header_colors()
-        vim.api.nvim_set_hl(0, "ReviewFile", { fg = "#e6edf3", bg = "#21262d", bold = true })
-        vim.api.nvim_set_hl(0, "ReviewFileMuted", { fg = "#8b949e", bg = "#21262d" })
-        vim.api.nvim_set_hl(0, "ReviewFileAdd", { fg = "#3fb950", bg = "#21262d", bold = true })
-        vim.api.nvim_set_hl(0, "ReviewFileDel", { fg = "#f85149", bg = "#21262d", bold = true })
+        vim.api.nvim_set_hl(0, "ReviewFile", { fg = "#e6edf3", bg = "#2f363d", bold = true })
+        vim.api.nvim_set_hl(0, "ReviewFileMuted", { fg = "#8b949e", bg = "#2f363d" })
+        vim.api.nvim_set_hl(0, "ReviewFileAdd", { fg = "#3fb950", bg = "#2f363d", bold = true })
+        vim.api.nvim_set_hl(0, "ReviewFileDel", { fg = "#f85149", bg = "#2f363d", bold = true })
       end
       header_colors()
       vim.api.nvim_create_autocmd("ColorScheme", { callback = header_colors })
@@ -533,6 +540,14 @@ require("lazy").setup({
         local files, file = {}, nil
         for i, line in ipairs(lines) do
           local text = line:match("│ (.*)$") or line
+          -- The first line names the base by commit; show base ← branch like GitHub instead.
+          if i == 1 and text:match("^# Branch:") and review_title then
+            local title = "  " .. review_title
+            local pad = math.max(vim.fn.strdisplaywidth(line) - vim.fn.strdisplaywidth(title), 0)
+            vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, {
+              virt_text = { { title .. string.rep(" ", pad), "ReviewFileMuted" } }, virt_text_pos = "overlay",
+            })
+          end
           local a, b = text:match("^diff %-%-git a/(.-) b/(.*)$")
           if a then
             file = { row = i - 1, old = a, new = b, add = 0, del = 0, meta = {}, in_hunk = false }
