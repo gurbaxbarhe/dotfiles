@@ -486,8 +486,13 @@ require("lazy").setup({
         vim.cmd("Diff review " .. args)
         if #vim.api.nvim_tabpage_list_wins(0) > count then vim.api.nvim_win_close(host, false) end
       end
-      vim.keymap.set("n", "<leader>dr", function() open_review("++nountracked") end, { desc = "Review all changes" })
-      vim.keymap.set("n", "<leader>dR", function() open_review("") end, { desc = "Review all changes + untracked" })
+      -- Against the PR's base, like <leader>dm, so a stacked PR shows only its own files.
+      local function review(args)
+        local base = merge_base()
+        if base then open_review(args .. base) end
+      end
+      vim.keymap.set("n", "<leader>dr", function() review("++nountracked ") end, { desc = "Review all changes" })
+      vim.keymap.set("n", "<leader>dR", function() review("") end, { desc = "Review all changes + untracked" })
 
       -- Cycle with wraparound, like the tab keys. Quiet because cmdheight is 0.
       local function cycle(step, wrap)
@@ -501,10 +506,77 @@ require("lazy").setup({
         pattern = "diffs://*",
         callback = function(ev)
           local function map(lhs, fn, desc) vim.keymap.set("n", lhs, fn, { buffer = ev.buf, desc = desc }) end
+          -- The rails show the file's own line numbers, so keep only relative counts (for 5j and such).
+          vim.opt_local.number = false
           map("<C-e>", cycle("cnext", "cfirst"), "Next file")
           map("<C-a>", cycle("cprev", "clast"), "Previous file")
           for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("lnext", "lfirst"), "Next change") end
           for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, cycle("lprev", "llast"), "Previous change") end
+        end,
+      })
+
+      -- File headers like GitHub's: a bar with the icon, path, status and +/- counts in place of
+      -- "diff --git", with the index/---/+++ lines hidden.
+      local function header_colors()
+        vim.api.nvim_set_hl(0, "ReviewFile", { fg = "#e6edf3", bg = "#21262d", bold = true })
+        vim.api.nvim_set_hl(0, "ReviewFileMuted", { fg = "#8b949e", bg = "#21262d" })
+        vim.api.nvim_set_hl(0, "ReviewFileAdd", { fg = "#3fb950", bg = "#21262d", bold = true })
+        vim.api.nvim_set_hl(0, "ReviewFileDel", { fg = "#f85149", bg = "#21262d", bold = true })
+      end
+      header_colors()
+      vim.api.nvim_create_autocmd("ColorScheme", { callback = header_colors })
+
+      local ns = vim.api.nvim_create_namespace("review_headers")
+      local function decorate(buf)
+        vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+        local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        local files, file = {}, nil
+        for i, line in ipairs(lines) do
+          local text = line:match("│ (.*)$") or line
+          local a, b = text:match("^diff %-%-git a/(.-) b/(.*)$")
+          if a then
+            file = { row = i - 1, old = a, new = b, add = 0, del = 0, meta = {}, in_hunk = false }
+            files[#files + 1] = file
+          elseif file and not file.in_hunk then
+            if text:match("^@@") then
+              file.in_hunk = true
+            elseif not text:match("^Binary") then
+              file.meta[#file.meta + 1] = i - 1
+              if text:match("^new file") then file.status = "added" end
+              if text:match("^deleted file") then file.status = "deleted" end
+              if text:match("^rename from") then file.status = "renamed" end
+            end
+          elseif file then
+            local c = text:sub(1, 1)
+            if c == "+" then file.add = file.add + 1 elseif c == "-" then file.del = file.del + 1 end
+          end
+        end
+        local devicons = package.loaded["nvim-web-devicons"] or pcall(require, "nvim-web-devicons") and require("nvim-web-devicons")
+        for n, f in ipairs(files) do
+          local path = f.status == "renamed" and (f.old .. " → " .. f.new) or f.new
+          local icon = devicons and devicons.get_icon(vim.fn.fnamemodify(f.new, ":t"), nil, { default = true }) or ""
+          local chunks = { { "  " .. icon .. " " .. path, "ReviewFile" } }
+          if f.status then chunks[#chunks + 1] = { "  " .. f.status, "ReviewFileMuted" } end
+          chunks[#chunks + 1] = { "  +" .. f.add, "ReviewFileAdd" }
+          chunks[#chunks + 1] = { " -" .. f.del, "ReviewFileDel" }
+          local width = 0
+          for _, chunk in ipairs(chunks) do width = width + vim.fn.strdisplaywidth(chunk[1]) end
+          local pad = vim.fn.strdisplaywidth(lines[f.row + 1]) - width
+          if pad > 0 then chunks[#chunks + 1] = { string.rep(" ", pad), "ReviewFile" } end
+          vim.api.nvim_buf_set_extmark(buf, ns, f.row, 0, {
+            virt_text = chunks, virt_text_pos = "overlay", line_hl_group = "ReviewFile",
+            virt_lines_above = n > 1, virt_lines = n > 1 and { { { "", "Normal" } } } or nil,
+          })
+          for _, row in ipairs(f.meta) do vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { conceal_lines = "" }) end
+        end
+      end
+      vim.api.nvim_create_autocmd({ "BufWinEnter", "TextChanged" }, {
+        pattern = "diffs://review*",
+        callback = function(ev)
+          vim.opt_local.conceallevel, vim.opt_local.concealcursor = 2, "nc"
+          vim.schedule(function()
+            if vim.api.nvim_buf_is_valid(ev.buf) then decorate(ev.buf) end
+          end)
         end,
       })
     end,
@@ -656,6 +728,16 @@ local function statusline_colors()
 end
 statusline_colors()
 vim.api.nvim_create_autocmd("ColorScheme", { callback = statusline_colors })
+
+-- The current line number takes the mode's color too.
+local function line_nr_color()
+  local mode = MODES[vim.api.nvim_get_mode().mode:sub(1, 1)] or MODES.n
+  local hl = vim.api.nvim_get_hl(0, { name = "CursorLineNr", link = false })
+  hl.fg, hl.bold = mode[2], true
+  vim.api.nvim_set_hl(0, "CursorLineNr", hl)
+end
+line_nr_color()
+vim.api.nvim_create_autocmd({ "ModeChanged", "ColorScheme" }, { callback = line_nr_color })
 
 -- gitsigns knows the branch for files; folders (oil) ask git once, again on refocus.
 local branches = {}
