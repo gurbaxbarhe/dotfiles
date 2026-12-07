@@ -506,8 +506,8 @@ require("lazy").setup({
         pattern = "diffs://*",
         callback = function(ev)
           local function map(lhs, fn, desc) vim.keymap.set("n", lhs, fn, { buffer = ev.buf, desc = desc }) end
-          -- The rails show the file's own line numbers, so keep only relative counts (for 5j and such).
-          vim.opt_local.number = false
+          -- The rails already show the file's old and new line numbers, like GitHub's two columns.
+          vim.opt_local.number, vim.opt_local.relativenumber = false, false
           map("<C-e>", cycle("cnext", "cfirst"), "Next file")
           map("<C-a>", cycle("cprev", "clast"), "Previous file")
           for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("lnext", "lfirst"), "Next change") end
