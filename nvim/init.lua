@@ -515,8 +515,14 @@ require("lazy").setup({
           local function map(lhs, fn, desc) vim.keymap.set("n", lhs, fn, { buffer = ev.buf, desc = desc }) end
           -- The rails already show the file's old and new line numbers, like GitHub's two columns.
           vim.opt_local.number, vim.opt_local.relativenumber = false, false
-          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("cafter", "cfirst"), "Next file") end
-          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, cycle("cbefore", "clast"), "Previous file") end
+          -- File jumps put the file's header at the top of the window, like scrolling to it on GitHub.
+          vim.opt_local.scrolloff = 0
+          local function to_file(step, wrap)
+            local jump = cycle(step, wrap)
+            return function() jump() vim.cmd("normal! zt") end
+          end
+          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, to_file("cafter", "cfirst"), "Next file") end
+          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, to_file("cbefore", "clast"), "Previous file") end
           -- Ctrl+I is the same key as Tab in a terminal.
           map("<C-i>", cycle("lafter", "lfirst"), "Next change")
           map("<C-o>", cycle("lbefore", "llast"), "Previous change")
