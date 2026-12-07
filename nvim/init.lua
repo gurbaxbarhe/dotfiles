@@ -495,7 +495,7 @@ require("lazy").setup({
         if target == "origin/HEAD" then
           target = vim.trim(vim.fn.system({ "git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD" }))
         end
-        review_title = target:gsub("^origin/", "") .. " ← " .. vim.trim(vim.fn.system({ "git", "branch", "--show-current" }))
+        review_title = { (target:gsub("^origin/", "")), vim.trim(vim.fn.system({ "git", "branch", "--show-current" })) }
         open_review(args .. base)
       end
       vim.keymap.set("n", "<leader>dr", function() review("++nountracked ") end, { desc = "Review all changes" })
@@ -529,6 +529,9 @@ require("lazy").setup({
         vim.api.nvim_set_hl(0, "ReviewFileMuted", { fg = "#8b949e", bg = "#2f363d" })
         vim.api.nvim_set_hl(0, "ReviewFileAdd", { fg = "#3fb950", bg = "#2f363d", bold = true })
         vim.api.nvim_set_hl(0, "ReviewFileDel", { fg = "#f85149", bg = "#2f363d", bold = true })
+        -- Branch names as GitHub's blue pills.
+        vim.api.nvim_set_hl(0, "ReviewBranch", { fg = "#4493f8", bg = "#172a45" })
+        vim.api.nvim_set_hl(0, "ReviewArrow", { fg = "#8b949e" })
       end
       header_colors()
       vim.api.nvim_create_autocmd("ColorScheme", { callback = header_colors })
@@ -542,11 +545,12 @@ require("lazy").setup({
           local text = line:match("│ (.*)$") or line
           -- The first line names the base by commit; show base ← branch like GitHub instead.
           if i == 1 and text:match("^# Branch:") and review_title then
-            local title = "  " .. review_title
-            local pad = math.max(vim.fn.strdisplaywidth(line) - vim.fn.strdisplaywidth(title), 0)
-            vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, {
-              virt_text = { { title .. string.rep(" ", pad), "ReviewFileMuted" } }, virt_text_pos = "overlay",
-            })
+            local chunks = { { "  ", "Normal" }, { " " .. review_title[1] .. " ", "ReviewBranch" },
+              { " ← ", "ReviewArrow" }, { " " .. review_title[2] .. " ", "ReviewBranch" } }
+            local width = 0
+            for _, chunk in ipairs(chunks) do width = width + vim.fn.strdisplaywidth(chunk[1]) end
+            chunks[#chunks + 1] = { string.rep(" ", math.max(vim.fn.strdisplaywidth(line) - width, 0)), "Normal" }
+            vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, { virt_text = chunks, virt_text_pos = "overlay" })
           end
           local a, b = text:match("^diff %-%-git a/(.-) b/(.*)$")
           if a then
