@@ -5,7 +5,9 @@ My dev environment: nvim, tmux, zsh, iTerm and Claude Code, all in GitHub Dark c
 1. Install [Homebrew](https://brew.sh) and [Oh My Zsh](https://ohmyz.sh).
 2. Run `./install.sh`. It installs the `Brewfile` and symlinks each config, so editing `~/.zshrc` or `~/.config/nvim` edits this repo. Existing files are kept as `*.backup-<date>`.
 3. Install [nvm](https://github.com/nvm-sh/nvm) and Node, then `npm i -g typescript typescript-language-server`.
-4. iTerm: import `terminal/iterm/iterm_keys.itermkeymap` (Settings > Keys > Key Bindings > Presets) and `terminal/iterm/terminal.json` (Settings > Profiles > Other Actions > Import JSON Profiles). iTerm keeps its own copy, so re-import after editing either file.
+4. iTerm. It keeps its own copy of both files, so redo these after editing either one. Without the key map, the Cmd shortcuts below (Cmd+/, Cmd+F, Cmd+↓ and others) never reach tmux or nvim.
+   - Keys: Settings > Keys > Key Bindings > Presets… > Import…, pick `terminal/iterm/iterm_keys.itermkeymap`, and replace the existing bindings.
+   - Colors and font: Settings > Profiles > Other Actions… > Import JSON Profiles…, pick `terminal/iterm/terminal.json`, and set it as the default profile.
 5. Claude Code: run `/theme` and pick "GitHub Dark+". For the status line, add `"statusLine": {"type": "command", "command": "~/.claude/statusline.sh"}` to `~/.claude/settings.json`.
 6. nvim: `:TSInstall` the languages you need, plus `:Codeium Auth` or `:Copilot auth` for AI completion.
 
