@@ -62,7 +62,7 @@ Space is for actions. Cmd is for motion and regular vim.
 | Keys | Does |
 | --- | --- |
 | `<leader>dr` / `dR` | Review the branch's changes on one page, against the PR's base (`develop` without a PR) / plus untracked. `gs` side by side, `q` closes |
-| `Cmd+→` / `←`, `Cmd+↓` / `↑` | In a review: next / previous file, next / previous change |
+| `Cmd+↓` / `↑`, `Ctrl+i` / `Ctrl+o` | In a review: next / previous file, next / previous change. `Enter` opens the line in its file |
 | `<leader>dm` / `dd` | Pick a file this PR changes / an uncommitted file, with inline diffs on |
 | `<leader>du` / `dq` | Toggle inline diffs for this branch / turn them off |
 | `]h` / `[h` / `<leader>df` | Next / previous / first hunk. The scrollbar marks where they are |

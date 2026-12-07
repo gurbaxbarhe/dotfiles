@@ -507,18 +507,19 @@ require("lazy").setup({
           if not pcall(vim.cmd, "silent " .. step) then pcall(vim.cmd, "silent " .. wrap) end
         end
       end
-      -- iTerm sends Ctrl+A / Ctrl+E for Cmd+Left / Cmd+Right, and F16 / F17 for Cmd+Down / Cmd+Up,
-      -- which nvim can read as S-F4 / S-F5 depending on the terminal type.
+      -- iTerm sends F16 / F17 for Cmd+Down / Cmd+Up, which nvim can read as S-F4 / S-F5 depending on
+      -- the terminal type. Cmd+Left / Cmd+Right stay line start / end.
       vim.api.nvim_create_autocmd("BufWinEnter", {
         pattern = "diffs://*",
         callback = function(ev)
           local function map(lhs, fn, desc) vim.keymap.set("n", lhs, fn, { buffer = ev.buf, desc = desc }) end
           -- The rails already show the file's old and new line numbers, like GitHub's two columns.
           vim.opt_local.number, vim.opt_local.relativenumber = false, false
-          map("<C-e>", cycle("cnext", "cfirst"), "Next file")
-          map("<C-a>", cycle("cprev", "clast"), "Previous file")
-          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("lnext", "lfirst"), "Next change") end
-          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, cycle("lprev", "llast"), "Previous change") end
+          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("cafter", "cfirst"), "Next file") end
+          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, cycle("cbefore", "clast"), "Previous file") end
+          -- Ctrl+I is the same key as Tab in a terminal.
+          map("<C-i>", cycle("lafter", "lfirst"), "Next change")
+          map("<C-o>", cycle("lbefore", "llast"), "Previous change")
           -- The review is built from commits, which diffs.nvim won't open. The branch is checked out,
           -- so open the file on disk at the new-side line instead (or the nearest one, on a removed line).
           if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://review") then
