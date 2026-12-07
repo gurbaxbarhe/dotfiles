@@ -519,6 +519,35 @@ require("lazy").setup({
           map("<C-a>", cycle("cprev", "clast"), "Previous file")
           for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, cycle("lnext", "lfirst"), "Next change") end
           for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, cycle("lprev", "llast"), "Previous change") end
+          -- The review is built from commits, which diffs.nvim won't open. The branch is checked out,
+          -- so open the file on disk at the new-side line instead (or the nearest one, on a removed line).
+          if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://review") then
+            map("<CR>", function()
+              local lines = vim.api.nvim_buf_get_lines(ev.buf, 0, -1, false)
+              local row = vim.api.nvim_win_get_cursor(0)[1]
+              local function new_lnum(i) return tonumber((lines[i] or ""):match("(%d+) │")) end
+              local function file_at(i) return (lines[i] or ""):match("│ diff %-%-git a/.- b/(.*)$") end
+              local path, start
+              for i = row, 1, -1 do
+                path = file_at(i)
+                if path then start = i break end
+              end
+              if not path then return end
+              local lnum
+              for i = row, #lines do
+                if i > row and file_at(i) then break end
+                lnum = new_lnum(i)
+                if lnum then break end
+              end
+              for i = row, start, -1 do
+                if lnum then break end
+                lnum = new_lnum(i)
+              end
+              local root = vim.b[ev.buf].diffs_repo_root or vim.fn.getcwd()
+              vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(root, path)))
+              pcall(vim.api.nvim_win_set_cursor, 0, { lnum or 1, 0 })
+            end, "Open this line in the file")
+          end
         end,
       })
 
@@ -531,7 +560,8 @@ require("lazy").setup({
         vim.api.nvim_set_hl(0, "ReviewFileDel", { fg = "#f85149", bg = "#2f363d", bold = true })
         -- Branch names as GitHub's blue pills.
         vim.api.nvim_set_hl(0, "ReviewBranch", { fg = "#4493f8", bg = "#172a45" })
-        vim.api.nvim_set_hl(0, "ReviewArrow", { fg = "#8b949e" })
+        vim.api.nvim_set_hl(0, "ReviewArrow", { fg = "#4493f8" })
+        vim.api.nvim_set_hl(0, "ReviewBranchIcon", { fg = "#4493f8" })
       end
       header_colors()
       vim.api.nvim_create_autocmd("ColorScheme", { callback = header_colors })
@@ -545,7 +575,7 @@ require("lazy").setup({
           local text = line:match("│ (.*)$") or line
           -- The first line names the base by commit; show base ← branch like GitHub instead.
           if i == 1 and text:match("^# Branch:") and review_title then
-            local chunks = { { "  ", "Normal" }, { " " .. review_title[1] .. " ", "ReviewBranch" },
+            local chunks = { { "\u{131b1}  ", "ReviewBranchIcon" }, { " " .. review_title[1] .. " ", "ReviewBranch" },
               { " ← ", "ReviewArrow" }, { " " .. review_title[2] .. " ", "ReviewBranch" } }
             local width = 0
             for _, chunk in ipairs(chunks) do width = width + vim.fn.strdisplaywidth(chunk[1]) end
