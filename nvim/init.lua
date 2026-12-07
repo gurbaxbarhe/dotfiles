@@ -173,9 +173,6 @@ require("lazy").setup({
       -- iTerm sends F13 / F14 for Cmd+Shift+, / Cmd+Shift+.
       { "<F13>", "<cmd>BufferLineCyclePrev<cr>", desc = "Previous tab" },
       { "<F14>", "<cmd>BufferLineCycleNext<cr>", desc = "Next tab" },
-      -- Newer nvim reads iTerm's Cmd+Shift+, / . codes as S-F1 / S-F2 rather than F13 / F14.
-      { "<S-F1>", "<cmd>BufferLineCyclePrev<cr>", desc = "Previous tab" },
-      { "<S-F2>", "<cmd>BufferLineCycleNext<cr>", desc = "Next tab" },
       { "<leader>w", function()
         -- From the tree (or any non-file window), close the file you were last in.
         local win = vim.api.nvim_get_current_win()
