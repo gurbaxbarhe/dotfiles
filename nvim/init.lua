@@ -55,10 +55,27 @@ vim.o.ruler = false
 
 local TREE_WIDTH = 32
 
+-- The branch's PR targets (stacked PRs target another branch), else origin/HEAD. Cached per branch.
+local pr_targets = {}
+local function pr_target()
+  local key = vim.fn.system({ "git", "rev-parse", "--show-toplevel" }) .. vim.fn.system({ "git", "branch", "--show-current" })
+  if pr_targets[key] == nil then
+    local out = vim.fn.system({ "gh", "pr", "view", "--json", "baseRefName", "-q", ".baseRefName" })
+    local name = vim.v.shell_error == 0 and vim.trim(out) or ""
+    if name ~= "" then
+      vim.fn.system({ "git", "rev-parse", "--verify", "-q", "origin/" .. name })
+      if vim.v.shell_error ~= 0 then vim.fn.system({ "git", "fetch", "-q", "origin", name }) end
+    end
+    pr_targets[key] = name ~= "" and vim.v.shell_error == 0 and "origin/" .. name or false
+  end
+  return pr_targets[key] or "origin/HEAD"
+end
+
 local function merge_base()
-  local base = vim.trim(vim.fn.system({ "git", "merge-base", "origin/HEAD", "HEAD" }))
+  local target = pr_target()
+  local base = vim.trim(vim.fn.system({ "git", "merge-base", target, "HEAD" }))
   if vim.v.shell_error == 0 then return base end
-  vim.notify("No merge base with origin/HEAD", vim.log.levels.WARN)
+  vim.notify("No merge base with " .. target, vim.log.levels.WARN)
 end
 
 -- Picker preview showing a file's changes in diff colors. No base means uncommitted changes.
@@ -297,8 +314,7 @@ require("lazy").setup({
     "refractalize/oil-git-status.nvim",
     lazy = false,
     dependencies = { "stevearc/oil.nvim" },
-    -- Only mark real changes, not ignored files like node_modules or .env.
-    opts = { show_ignored = false },
+    config = true,
   },
 
   -- ---------------------------------------------------------------------------
