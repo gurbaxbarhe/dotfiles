@@ -61,6 +61,9 @@ link claude/themes/github-dark-plus.json "$HOME/.claude/themes/github-dark-plus.
 # Status line; enable with "statusLine": {"type": "command", "command": "~/.claude/statusline.sh"} in settings.json
 link claude/statusline.sh "$HOME/.claude/statusline.sh"
 
+# iTerm: Cmd+click on a file path or link opens it in nvim (the profile's Semantic History runs this)
+link terminal/iterm/iterm-nvim            "$HOME/.local/bin/iterm-nvim"
+link terminal/iterm/iterm-nvim-symbol.lua "$HOME/.local/bin/iterm-nvim-symbol.lua"
 # iTerm: Cmd+Shift+T reopens the last closed tab or pane (Edit > Undo Close)
 defaults write com.googlecode.iterm2 NSUserKeyEquivalents -dict-add "Undo Close" '@$t'
 # iTerm: keep the tab bar with one tab, otherwise closing down to one tab shrinks the window

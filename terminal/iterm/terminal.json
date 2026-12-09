@@ -217,8 +217,8 @@
   "Title Components" : 34,
   "Semantic History" : {
     "editor" : "com.todesktop.230313mzl4w4u92",
-    "text" : "",
-    "action" : "editor"
+    "text" : "/Users/gurbaxbarhe/.local/bin/iterm-nvim \\1 \\2 \\5",
+    "action" : "command"
   },
   "Ansi 9 Color (Dark)" : {
     "Red Component" : 1,

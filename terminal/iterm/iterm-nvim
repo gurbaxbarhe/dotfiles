@@ -1,0 +1,88 @@
+#!/bin/bash
+# Adapted from https://gist.github.com/jonashaag/541e42d5dd10f62d0edf5f2c433d27da (more file types, opens a tab)
+# iTerm2 Semantic History handler:
+#   iterm-nvim \1 \2 \5   (path, line number or symbol, session pwd)
+# Opens the file in nvim in a new iTerm tab at the given line and session pwd.
+# For links like file:///x.py#Class.method, \2 is the symbol to jump to.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+nvim_bin="$(command -v nvim)" || exit 1
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+file="${1#file://}"
+line="$2"
+pwd_dir="${3#file://}"
+
+symbol=""
+if [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_.]*$ && "$line" != file:* ]]; then
+  symbol="$line"
+  line=""
+fi
+
+# iTerm drops an empty \2 instead of passing "", shifting the pwd into $2.
+if [[ -n "$line" && ! "$line" =~ ^[0-9]+$ ]]; then
+  [ -z "$pwd_dir" ] && pwd_dir="${line#file://}"
+  line=""
+fi
+
+if [ -z "$line" ] && [[ "$file" =~ ^(.+):([0-9]+)$ ]]; then
+  file="${BASH_REMATCH[1]}"
+  line="${BASH_REMATCH[2]}"
+fi
+
+if [[ "$file" != /* && -n "$pwd_dir" ]]; then
+  file="$pwd_dir/$file"
+fi
+
+lower_file="$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')"
+file_name="${lower_file##*/}"
+
+case "$lower_file" in
+  *.c|*.h|*.cc|*.cpp|*.hpp|*.m|*.mm|*.swift|\
+  *.py|*.rb|*.php|*.lua|\
+  *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.vue|*.html|\
+  *.md|*.feature|*.scm|\
+  *.java|*.kt|*.go|*.rs|\
+  *.sh|*.bash|*.zsh|*.fish|\
+  *.css|*.scss|\
+  *.sql|*.json|*.yaml|*.yml|*.toml|\
+  *.txt|*.log)
+    ;;
+  *)
+    case "$file_name" in
+      makefile|dockerfile|cmakelists.txt|.gitignore|.env|.env.*)
+        ;;
+      *)
+        exec /usr/bin/open "$file"
+        ;;
+    esac
+    ;;
+esac
+
+printf -v quoted_file '%q' "$file"
+
+if [ -n "$symbol" ]; then
+  printf -v quoted_lua '%q' "$script_dir/iterm-nvim-symbol.lua"
+  nvim_cmd="ITERM_NVIM_SYMBOL=$symbol $nvim_bin -S $quoted_lua $quoted_file"
+else
+  nvim_cmd="$nvim_bin +${line:-1} $quoted_file"
+fi
+
+if [ -n "$pwd_dir" ]; then
+  printf -v quoted_pwd_dir '%q' "$pwd_dir"
+  cmd="/usr/bin/env -C $quoted_pwd_dir PATH=$PATH $nvim_cmd"
+else
+  cmd="/usr/bin/env PATH=$PATH $nvim_cmd"
+fi
+
+exec osascript \
+  -e 'on run argv' \
+  -e 'tell application "iTerm"' \
+  -e 'if (count of windows) is 0 then' \
+  -e 'create window with default profile command (item 1 of argv)' \
+  -e 'else' \
+  -e 'tell current window to create tab with default profile command (item 1 of argv)' \
+  -e 'end if' \
+  -e 'end tell' \
+  -e 'end run' \
+  "$cmd"
+
