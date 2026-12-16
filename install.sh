@@ -64,6 +64,14 @@ link claude/statusline.sh "$HOME/.claude/statusline.sh"
 # iTerm: Cmd+click on a file path or link opens it in nvim (the profile's Semantic History runs this)
 link terminal/iterm/iterm-nvim            "$HOME/.local/bin/iterm-nvim"
 link terminal/iterm/iterm-nvim-symbol.lua "$HOME/.local/bin/iterm-nvim-symbol.lua"
+# Finder: .md files open in nvim through iterm-nvim, iTerm itself would try to run them as commands
+open_in_nvim="$HOME/Applications/Open in nvim.app"
+osacompile -o "$open_in_nvim" "$DOTFILES/terminal/iterm/open-in-nvim.applescript"
+/usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.gurbaxbarhe.open-in-nvim" "$open_in_nvim/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.gurbaxbarhe.open-in-nvim" "$open_in_nvim/Contents/Info.plist"
+codesign --force --sign - "$open_in_nvim"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$open_in_nvim"
+duti -s com.gurbaxbarhe.open-in-nvim net.daringfireball.markdown all
 # iTerm: Cmd+Shift+T reopens the last closed tab or pane (Edit > Undo Close)
 defaults write com.googlecode.iterm2 NSUserKeyEquivalents -dict-add "Undo Close" '@$t'
 # iTerm: keep the tab bar with one tab, otherwise closing down to one tab shrinks the window
