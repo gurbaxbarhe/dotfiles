@@ -575,6 +575,17 @@ require("lazy").setup({
           -- The review is built from commits, which diffs.nvim won't open. The branch is checked out,
           -- so open the file on disk at the new-side line instead (or the nearest one, on a removed line).
           if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://review") then
+            -- The review takes over a window, so q puts the previous file back there instead of
+            -- closing the window (which fails when it's the only one).
+            map("q", function()
+              local alt = vim.fn.bufnr("#")
+              if alt > 0 and alt ~= ev.buf and vim.bo[alt].buflisted then
+                vim.api.nvim_win_set_buf(0, alt)
+              else
+                vim.cmd("enew")
+              end
+              pcall(vim.api.nvim_buf_delete, ev.buf, { force = true })
+            end, "Close review")
             map("<CR>", function()
               local lines = vim.api.nvim_buf_get_lines(ev.buf, 0, -1, false)
               local row = vim.api.nvim_win_get_cursor(0)[1]
