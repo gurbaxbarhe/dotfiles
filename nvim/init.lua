@@ -501,6 +501,50 @@ require("lazy").setup({
       vim.keymap.set("n", "<leader>dr", function() review("++nountracked ") end, { desc = "Review all changes" })
       vim.keymap.set("n", "<leader>dR", function() review("") end, { desc = "Review all changes + untracked" })
 
+      -- Pick commits on this branch and review them in the same one-page view. Tab picks several,
+      -- reviewed as one range from the oldest to the newest. Its own picker, so no reset or checkout keys.
+      vim.keymap.set("n", "<leader>dc", function()
+        local base = merge_base()
+        if not base then return end
+        local opts = {}
+        local actions, state = require("telescope.actions"), require("telescope.actions.state")
+        local previewers = require("telescope.previewers")
+        require("telescope.pickers").new(opts, {
+          prompt_title = "Commits on branch",
+          finder = require("telescope.finders").new_oneshot_job(
+            { "git", "log", "--pretty=oneline", "--abbrev-commit", base .. "..HEAD" },
+            { entry_maker = require("telescope.make_entry").gen_from_git_commits(opts) }),
+          sorter = require("telescope.config").values.generic_sorter(opts),
+          -- Against the first parent, like the review, so merge commits preview too.
+          previewer = previewers.new_buffer_previewer({
+            title = "Commit",
+            get_buffer_by_name = function(_, entry) return entry.value end,
+            define_preview = function(self, entry)
+              require("telescope.previewers.utils").job_maker({ "git", "--no-pager", "show", "-m", "--first-parent",
+                "--stat", "--patch", "--format=%s%n%an, %ar%n", entry.value }, self.state.bufnr, {
+                value = entry.value,
+                bufname = self.state.bufname,
+                callback = function(buf) if vim.api.nvim_buf_is_valid(buf) then vim.bo[buf].filetype = "diff" end end,
+              })
+            end,
+          }),
+          attach_mappings = function(bufnr)
+            actions.select_default:replace(function()
+              local picker = state.get_current_picker(bufnr)
+              local picked = picker:get_multi_selection()
+              if #picked == 0 then picked = { state.get_selected_entry() } end
+              actions.close(bufnr)
+              table.sort(picked, function(a, b) return a.index < b.index end)
+              local newest, oldest = picked[1], picked[#picked]
+              local more = #picked > 1 and (" (+" .. (#picked - 1) .. " more)") or ""
+              review_title = { oldest.value .. "~1", newest.value .. " " .. newest.msg .. more }
+              open_review(oldest.value .. "~1.." .. newest.value)
+            end)
+            return true
+          end,
+        }):find()
+      end, { desc = "Review picked commits" })
+
       -- Cycle with wraparound, like the tab keys. Quiet because cmdheight is 0.
       local function cycle(step, wrap)
         return function()
@@ -517,6 +561,8 @@ require("lazy").setup({
           vim.opt_local.number, vim.opt_local.relativenumber = false, false
           -- File jumps put the file's header at the top of the window, like scrolling to it on GitHub.
           vim.opt_local.scrolloff = 0
+          -- gg also shows the title line above the first file in commit reviews.
+          map("gg", function() vim.cmd("normal! gg") vim.fn.winrestview({ topfill = 2 }) end, "Top of review")
           local function to_file(step, wrap)
             local jump = cycle(step, wrap)
             return function() jump() vim.cmd("normal! zt") end
@@ -581,13 +627,23 @@ require("lazy").setup({
         for i, line in ipairs(lines) do
           local text = line:match("│ (.*)$") or line
           -- The first line names the base by commit; show base ← branch like GitHub instead.
-          if i == 1 and text:match("^# Branch:") and review_title then
+          if i == 1 and review_title then
             local chunks = { { "\u{131b1}  ", "ReviewBranchIcon" }, { " " .. review_title[1] .. " ", "ReviewBranch" },
               { " ← ", "ReviewArrow" }, { " " .. review_title[2] .. " ", "ReviewBranch" } }
-            local width = 0
-            for _, chunk in ipairs(chunks) do width = width + vim.fn.strdisplaywidth(chunk[1]) end
-            chunks[#chunks + 1] = { string.rep(" ", math.max(vim.fn.strdisplaywidth(line) - width, 0)), "Normal" }
-            vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, { virt_text = chunks, virt_text_pos = "overlay" })
+            if text:match("^# Branch:") then
+              local width = 0
+              for _, chunk in ipairs(chunks) do width = width + vim.fn.strdisplaywidth(chunk[1]) end
+              chunks[#chunks + 1] = { string.rep(" ", math.max(vim.fn.strdisplaywidth(line) - width, 0)), "Normal" }
+              vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, { virt_text = chunks, virt_text_pos = "overlay" })
+            else
+              -- Commit reviews have no title line, so add one above the first file and scroll it into view.
+              vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, { virt_lines = { chunks, {} }, virt_lines_above = true })
+              for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+                vim.api.nvim_win_call(win, function()
+                  if vim.fn.line("w0") == 1 then vim.fn.winrestview({ topfill = 2 }) end
+                end)
+              end
+            end
           end
           local a, b = text:match("^diff %-%-git a/(.-) b/(.*)$")
           if a then
