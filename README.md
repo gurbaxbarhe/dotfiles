@@ -27,7 +27,16 @@ My dev environment: nvim, tmux, zsh, iTerm and Claude Code, all in GitHub Dark c
 | `prefix g` | lazygit |
 
 ## nvim (leader `Space`)
-Space is for actions. Cmd is for motion and regular vim.
+Each kind of key has one job, in every view:
+
+| Key | Job | Examples |
+| --- | --- | --- |
+| `Space` | Do something | `<leader>dr` review, `<leader>f` search |
+| `]` / `[` | Next / previous thing | `]q` file, `]h` change, `]t` thread |
+| `Ctrl` | Vim's own keys, never remapped to something else | `Ctrl+o` / `Ctrl+i` back / forward, `Ctrl+r` redo |
+| `Cmd` | Mac habits | `Cmd+→` line end, `Cmd+Shift+.` next tab |
+
+[`nvim/CLAUDE.md`](nvim/CLAUDE.md) has the full rule for adding a key.
 
 | Keys | Does |
 | --- | --- |
@@ -66,7 +75,7 @@ Space is for actions. Cmd is for motion and regular vim.
 | --- | --- |
 | `<leader>dr` / `dR` | Review the branch's changes on one page, against the PR's base (`develop` without a PR) / plus untracked. `gs` side by side, `q` closes |
 | `<leader>dc` | Pick commits on this branch and review them the same way. `Tab` picks several, shown as one range |
-| `Cmd+↓` / `↑`, `Ctrl+i` / `Ctrl+o` | In a review: next / previous file, next / previous change. `Enter` opens the line in its file |
+| `]q` / `[q`, `]h` / `[h` | In a review: next / previous file (also `Cmd+↓` / `↑`), next / previous change. `Enter` opens the line in its file, `Ctrl+o` comes back |
 | `<leader>dm` / `dd` | Pick a file this PR changes / an uncommitted file, with inline diffs on |
 | `<leader>du` / `dq` | Toggle inline diffs for this branch / turn them off |
 | `]h` / `[h` / `<leader>df` | Next / previous / first hunk. The scrollbar marks where they are |

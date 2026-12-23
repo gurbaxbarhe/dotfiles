@@ -573,14 +573,23 @@ require("lazy").setup({
             local jump = cycle(step, wrap)
             return function() jump() vim.cmd("normal! zt") end
           end
-          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do map(lhs, to_file("cafter", "cfirst"), "Next file") end
-          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do map(lhs, to_file("cbefore", "clast"), "Previous file") end
-          -- Ctrl+I is the same key as Tab in a terminal.
-          map("<C-i>", cycle("lafter", "lfirst"), "Next change")
-          map("<C-o>", cycle("lbefore", "llast"), "Previous change")
+          local function alias(lhs, rhs, desc)
+            vim.keymap.set("n", lhs, rhs, { buffer = ev.buf, remap = true, desc = desc })
+          end
+          for _, lhs in ipairs({ "<F16>", "<S-F4>" }) do alias(lhs, "]q", "Next file") end
+          for _, lhs in ipairs({ "<F17>", "<S-F5>" }) do alias(lhs, "[q", "Previous file") end
+          -- Side by side (gs), diffs.nvim maps ]q itself and calls changes ]c.
+          if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://split") then
+            alias("]h", "]c", "Next change")
+            alias("[h", "[c", "Previous change")
+          end
           -- The review is built from commits, which diffs.nvim won't open. The branch is checked out,
           -- so open the file on disk at the new-side line instead (or the nearest one, on a removed line).
           if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://review") then
+            map("]q", to_file("cafter", "cfirst"), "Next file")
+            map("[q", to_file("cbefore", "clast"), "Previous file")
+            map("]h", cycle("lafter", "lfirst"), "Next change")
+            map("[h", cycle("lbefore", "llast"), "Previous change")
             -- The review takes over a window, so q puts the previous file or folder back there instead of
             -- closing the window (which fails when it's the only one).
             map("q", function()
