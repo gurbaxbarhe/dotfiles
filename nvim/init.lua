@@ -3,7 +3,7 @@
 --   1. Basics           leader keys and editor options
 --   2. Helpers          small functions the plugins share
 --   3. Plugins          appearance, file navigation, syntax and LSP, git and diffs, GitHub PRs, AI
---   4. Editor behavior  reload on change, window bar, tmux folder
+--   4. Editor behavior  reload on change, status line
 --   5. Keymaps          files, comments, selection, cursor and lines, terminal
 --
 -- Bigger pieces sit in lua/: ai.lua (AI completion), octo-bot-comments.lua (review bot
@@ -812,7 +812,7 @@ require("lazy").setup({
     end,
   },
 
-  -- Lets the Claude Code session in the next tmux pane see this nvim: run /ide
+  -- Lets the Claude Code session in the next iTerm split see this nvim: run /ide
   -- in Claude to connect. Its edits open here as diffs to accept/deny.
   {
     "coder/claudecode.nvim",
@@ -925,23 +925,6 @@ function _G.statusline()
     .. "%=%#SLMuted#" .. require("ai").status() .. "  Ln %l, Col %c "
 end
 vim.o.statusline = "%{%v:lua.statusline()%}"
-
--- Tell tmux which folder this pane is "in" (the current file's), so tmux
--- splits from an nvim pane open there instead of where nvim was launched.
-if vim.env.TMUX then
-  vim.api.nvim_create_autocmd({ "BufEnter", "DirChanged" }, {
-    callback = function()
-      local dir = vim.fn.expand("%:p:h")
-      if vim.bo.buftype ~= "" or vim.fn.isdirectory(dir) == 0 then dir = vim.fn.getcwd() end
-      vim.system({ "tmux", "set-option", "-p", "-t", vim.env.TMUX_PANE, "@nvim_dir", dir })
-    end,
-  })
-  vim.api.nvim_create_autocmd("VimLeavePre", {
-    callback = function()
-      vim.system({ "tmux", "set-option", "-p", "-u", "-t", vim.env.TMUX_PANE, "@nvim_dir" }):wait()
-    end,
-  })
-end
 
 -- =============================================================================
 -- 5. Keymaps (the ones not tied to a plugin)

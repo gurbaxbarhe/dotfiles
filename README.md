@@ -1,11 +1,11 @@
 # dotfiles
-My dev environment: nvim, tmux, zsh, iTerm and Claude Code, all in GitHub Dark colors.
+My dev environment: nvim, zsh, iTerm and Claude Code, all in GitHub Dark colors.
 
 ## Setup
 1. Install [Homebrew](https://brew.sh) and [Oh My Zsh](https://ohmyz.sh).
 2. Run `./install.sh`. It installs the `Brewfile` and symlinks each config, so editing `~/.zshrc` or `~/.config/nvim` edits this repo. Existing files are kept as `*.backup-<date>`.
 3. Install [nvm](https://github.com/nvm-sh/nvm) and Node, then `npm i -g typescript typescript-language-server`.
-4. iTerm. It keeps its own copy of both files, so redo these after editing either one. Without the key map, the Cmd shortcuts below (Cmd+/, Cmd+↓ and others) never reach tmux or nvim.
+4. iTerm. It keeps its own copy of both files, so redo these after editing either one. Without the key map, the Cmd shortcuts below (Cmd+/, Cmd+↓ and others) never reach nvim.
    - Keys: Settings > Keys > Key Bindings > Presets… > Import…, pick `terminal/iterm/iterm_keys.itermkeymap`, and replace the existing bindings.
    - Colors and font: Settings > Profiles > Other Actions… > Import JSON Profiles…, pick `terminal/iterm/terminal.json`, and set it as the default profile.
    - Cmd+click a file path or a Claude Code file link to open it in nvim in a new tab, at the line when there is one. The profile's Semantic History runs `~/.local/bin/iterm-nvim`, which `install.sh` links. File types it does not list still open with the macOS default app.
@@ -13,18 +13,6 @@ My dev environment: nvim, tmux, zsh, iTerm and Claude Code, all in GitHub Dark c
 6. nvim: `:TSInstall` the languages you need, plus `:Codeium Auth` or `:Copilot auth` for AI completion.
 
 `workspace/ide.json` and `key_bindings.json` are Cursor settings that `install.sh` doesn't link.
-
-## tmux (prefix `C-v`)
-| Keys | Does |
-| --- | --- |
-| `C-t` / `C-d` / `C-f` | Split right / split down / new window, in the current folder (from nvim, the open file's folder) |
-| `C-q` / `C-g` | Next pane / previous window |
-| `C-w` | Close pane, but keep it running so it can be reopened |
-| `prefix T` | Reopen the last closed pane |
-| `prefix d` / `prefix f` | Kill pane / window for good |
-| `prefix /` | Search scrollback, or nvim's `/` inside nvim. `Cmd+F` is iTerm's own Find |
-| `Cmd+Shift+F` | Grep the repo and open the hit in nvim |
-| `prefix g` | lazygit |
 
 ## nvim (leader `Space`)
 Each kind of key has one job, in every view:

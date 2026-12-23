@@ -41,9 +41,6 @@ fi
 link terminal/zsh/.zshrc           "$HOME/.zshrc"
 link terminal/zsh/gurbax.zsh-theme "$HOME/.oh-my-zsh/custom/themes/gurbax.zsh-theme"
 
-link terminal/tmux/.tmux.conf "$HOME/.tmux.conf"
-link terminal/tmux/scripts    "$HOME/.tmux/scripts"
-
 link nvim                   "$HOME/.config/nvim"
 link workspace/.nanorc      "$HOME/.nanorc"
 link workspace/nano-syntax  "$HOME/.nano-syntax"
@@ -76,10 +73,6 @@ duti -s com.gurbaxbarhe.open-in-nvim net.daringfireball.markdown all
 defaults write com.googlecode.iterm2 NSUserKeyEquivalents -dict-add "Undo Close" '@$t'
 # iTerm: keep the tab bar with one tab, otherwise closing down to one tab shrinks the window
 defaults write com.googlecode.iterm2 HideTab -bool false
-
-if [ -n "${TMUX:-}" ]; then
-  tmux source-file "$HOME/.tmux.conf" && echo "tmux config reloaded"
-fi
 
 cat <<'EOF'
 
