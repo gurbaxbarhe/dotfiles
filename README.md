@@ -6,7 +6,7 @@ My dev environment: nvim, zsh, iTerm and Claude Code, all in GitHub Dark colors.
 2. Run `./install.sh`. It installs the `Brewfile` and symlinks each config, so editing `~/.zshrc` or `~/.config/nvim` edits this repo. Existing files are kept as `*.backup-<date>`.
 3. Install [nvm](https://github.com/nvm-sh/nvm) and Node, then `npm i -g typescript typescript-language-server`.
 4. iTerm. It keeps its own copy of both files, so redo these after editing either one. Without the key map, the Cmd shortcuts below (Cmd+/, Cmd+↓ and others) never reach nvim.
-   - Keys: Settings > Keys > Key Bindings > Presets… > Import…, pick `terminal/iterm/iterm_keys.itermkeymap`, and replace the existing bindings.
+   - Keys: Settings > Keys > Key Bindings > Presets… > Import…, pick `terminal/iterm/iterm_keys.itermkeymap`, and replace the existing bindings. If a key was removed from the file, check the list and delete its row with `–`, since an import can leave it behind.
    - Colors and font: Settings > Profiles > Other Actions… > Import JSON Profiles…, pick `terminal/iterm/terminal.json`, and set it as the default profile.
    - Cmd+click a file path or a Claude Code file link to open it in nvim in a new tab, at the line when there is one. The profile's Semantic History runs `~/.local/bin/iterm-nvim`, which `install.sh` links. File types it does not list still open with the macOS default app.
 5. Claude Code: run `/theme` and pick "GitHub Dark+". For the status line, add `"statusLine": {"type": "command", "command": "~/.claude/statusline.sh"}` to `~/.claude/settings.json`.
