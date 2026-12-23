@@ -464,6 +464,7 @@ require("lazy").setup({
     end,
     config = function()
       -- :Diff review splits the current window, so run it from a file window and let it take that window's place.
+      local came_from = {}
       local function open_review(args)
         local function is_host(win)
           return vim.api.nvim_win_get_config(win).relative == ""
@@ -481,6 +482,11 @@ require("lazy").setup({
             host = vim.api.nvim_get_current_win()
             vim.api.nvim_win_set_width(tree, math.min(width, TREE_WIDTH))
           end
+        end
+        -- Remember the file or folder for q. Oil drops hidden folder buffers, so keep the path.
+        local from = vim.api.nvim_win_get_buf(host)
+        if not vim.api.nvim_buf_get_name(from):match("^diffs://") then
+          came_from = { buf = from, dir = vim.bo[from].filetype == "oil" and require("oil").get_current_dir(from) or nil }
         end
         local count = #vim.api.nvim_tabpage_list_wins(0)
         vim.cmd("Diff review " .. args)
@@ -575,12 +581,13 @@ require("lazy").setup({
           -- The review is built from commits, which diffs.nvim won't open. The branch is checked out,
           -- so open the file on disk at the new-side line instead (or the nearest one, on a removed line).
           if vim.api.nvim_buf_get_name(ev.buf):match("^diffs://review") then
-            -- The review takes over a window, so q puts the previous file back there instead of
+            -- The review takes over a window, so q puts the previous file or folder back there instead of
             -- closing the window (which fails when it's the only one).
             map("q", function()
-              local alt = vim.fn.bufnr("#")
-              if alt > 0 and alt ~= ev.buf and vim.bo[alt].buflisted then
-                vim.api.nvim_win_set_buf(0, alt)
+              if came_from.dir then
+                require("oil").open(came_from.dir)
+              elseif came_from.buf and vim.api.nvim_buf_is_valid(came_from.buf) then
+                vim.api.nvim_win_set_buf(0, came_from.buf)
               else
                 vim.cmd("enew")
               end
