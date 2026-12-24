@@ -24,6 +24,24 @@ link() {
   echo "link    $dest -> $src"
 }
 
+# For scripts other apps run: macOS blocks them from reading OneDrive, so a link there fails.
+copy() {
+  local src="$DOTFILES/$1" dest="$2"
+  mkdir -p "$(dirname "$dest")"
+  if [ ! -L "$dest" ] && cmp -s "$src" "$dest"; then
+    echo "ok      $dest"
+    return
+  fi
+  if [ -L "$dest" ]; then
+    rm "$dest"
+  elif [ -e "$dest" ]; then
+    mv "$dest" "$dest.backup-$STAMP"
+    echo "backup  $dest -> $dest.backup-$STAMP"
+  fi
+  cp "$src" "$dest"
+  echo "copy    $src -> $dest"
+}
+
 if [ "${1:-}" != "--no-brew" ]; then
   if command -v brew >/dev/null; then
     brew bundle --file="$DOTFILES/Brewfile"
@@ -59,8 +77,8 @@ link claude/themes/github-dark-plus.json "$HOME/.claude/themes/github-dark-plus.
 link claude/statusline.sh "$HOME/.claude/statusline.sh"
 
 # iTerm: Cmd+click on a file path or link opens it in nvim (the profile's Semantic History runs this)
-link terminal/iterm/iterm-nvim            "$HOME/.local/bin/iterm-nvim"
-link terminal/iterm/iterm-nvim-symbol.lua "$HOME/.local/bin/iterm-nvim-symbol.lua"
+copy terminal/iterm/iterm-nvim            "$HOME/.local/bin/iterm-nvim"
+copy terminal/iterm/iterm-nvim-symbol.lua "$HOME/.local/bin/iterm-nvim-symbol.lua"
 # Finder: .md files open in nvim through iterm-nvim, iTerm itself would try to run them as commands
 open_in_nvim="$HOME/Applications/Open in nvim.app"
 osacompile -o "$open_in_nvim" "$DOTFILES/terminal/iterm/open-in-nvim.applescript"
