@@ -75,6 +75,10 @@ fi
 link claude/themes/github-dark-plus.json "$HOME/.claude/themes/github-dark-plus.json"
 # Status line; enable with "statusLine": {"type": "command", "command": "~/.claude/statusline.sh"} in settings.json
 link claude/statusline.sh "$HOME/.claude/statusline.sh"
+# Hooks; each one runs only once it is listed under "hooks" in settings.json
+for hook in session-title.py prune-merged.py worktree-location.py; do
+  link "claude/hooks/$hook" "$HOME/.claude/hooks/$hook"
+done
 
 # iTerm: Cmd+click on a file path or link opens it in nvim (the profile's Semantic History runs this)
 copy terminal/iterm/iterm-nvim            "$HOME/.local/bin/iterm-nvim"
